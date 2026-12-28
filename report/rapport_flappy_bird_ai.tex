@@ -45,6 +45,7 @@
 \setlist[enumerate]{leftmargin=1.6em, itemsep=2pt, topsep=4pt}
 
 % En-tête et pied de page sobres (pages suivantes)
+\setlength{\headheight}{14pt}
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\footnotesize\color{muted}Comparaison d'algorithmes d'apprentissage sur Flappy Bird}
@@ -52,38 +53,16 @@
 \renewcommand{\headrulewidth}{0.4pt}
 \renewcommand{\headrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height \headrulewidth\hfill}}
 
+\title{Comparaison de deux méthodes d'apprentissage automatique sur Flappy Bird\\[4pt]
+\large Algorithme génétique et apprentissage par renforcement profond sous contrainte de vision équitable}
+\author{Virgile Bausset}
+\date{Décembre 2026}
+
 \begin{document}
 
-% ============================================================================
-% PAGE DE GARDE SOBRE
-% ============================================================================
-\begin{titlepage}
-    \thispagestyle{empty}
-    \vspace*{2.2cm}
-
-    {\footnotesize\color{muted}\textsc{Rapport technique}}\\[14pt]
-    {\LARGE\bfseries Comparaison de deux méthodes d'apprentissage automatique sur Flappy Bird\par}
-    \vspace{10pt}
-    {\large\color{muted} Algorithme génétique et apprentissage par renforcement profond sous contrainte de vision équitable\par}
-
-    \vspace{18pt}
-    {\color{rulegray}\hrule height 0.8pt}
-    \vspace{24pt}
-
-    \begin{tabular}{@{}ll}
-        \color{muted}Auteur & Virgile Bausset \\[4pt]
-        \color{muted}Date & Décembre 2026 \\[4pt]
-        \color{muted}État & Cadre expérimental et Étape 1 (Algorithme génétique) \\
-    \end{tabular}
-
-    \vfill
-    {\color{rulegray}\hrule height 0.4pt}
-    \vspace{8pt}
-    {\footnotesize\color{muted}Environnement d'entraînement : Python / Google Colab \hfill Interface de test : HTML5 Canvas (60\,Hz)}
-\end{titlepage}
-
+\maketitle
 \tableofcontents
-\newpage
+\vspace{12pt}
 
 % ============================================================================
 % 1. CADRE GÉNÉRAL
