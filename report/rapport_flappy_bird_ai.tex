@@ -57,7 +57,7 @@
 \renewcommand{\headrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height \headrulewidth\hfill}}
 
 \title{\vspace{-1cm}\textbf{Comparaison de deux méthodes d'apprentissage automatique sur Flappy Bird}\\[12pt]
-\large\color{muted} Algorithme génétique et apprentissage par renforcement profond\\sous contrainte de vision équitable}
+\large\color{muted} Algorithme génétique et apprentissage par renforcement profond (Double DQN)\\sous contrainte de vision équitable}
 \author{Virgile Bausset}
 \date{Décembre 2026}
 
@@ -460,28 +460,160 @@ Les deux premières générations restent à 0 tuyau, puis un premier comporteme
 Sur 7 parcours sur 10, le modèle franchit entre 17 et 22 tuyaux (à 22 tuyaux, la vitesse atteint $4{,}4$\,px/frame et l'ouverture descend à 125\,px). Les scores les plus faibles (T1 à 2 tuyaux, T2 à 9 tuyaux) correspondent à des transitions verticales importantes entre deux tuyaux consécutifs, où l'absence de visibilité hors champ laisse moins de marge d'erreur au réseau.
 
 % ============================================================================
-% 4. SUITE DU PROJET
+% 4. DEUXIÈME MÉTHODE : DEEP REINFORCEMENT LEARNING (DOUBLE DQN)
 % ============================================================================
-\section{Suite du projet}
+\section{Étape 2 : Deep Reinforcement Learning (Double DQN)}
 
-Les prochaines étapes consisteront à :
+Contrairement à l'algorithme génétique, qui évalue 50 réseaux en parallèle et ne reçoit qu'une seule note globale en fin de partie, l'apprentissage par renforcement profond (\textit{Deep RL}) fait jouer \textbf{un seul agent}, mais exploite le retour d'information de \textbf{chaque frame} pour ajuster directement chaque poids du réseau par descente de gradient.
+
+\subsection{Architecture du réseau Q ($8 \rightarrow 64 \rightarrow 64 \rightarrow 2$)}
+
+En \textit{Q-Learning}, le réseau ne prédit pas directement une décision binaire : il estime, pour un état $\mathbf{s} \in \mathbb{R}^8$ donné, la \textbf{somme des récompenses futures attendues} pour chacune des deux actions possibles :
+\begin{equation}
+    Q(\mathbf{s}, 0) \;\; \text{(planer)} \qquad \text{et} \qquad Q(\mathbf{s}, 1) \;\; \text{(sauter)}.
+\end{equation}
+En phase d'exploitation, l'agent choisit simplement l'action de plus grande valeur : $a^* = \arg\max_{a \in \{0,1\}} Q(\mathbf{s}, a)$.
+
+Le réseau est implémenté en PyTorch avec deux couches cachées de 64 neurones utilisant la fonction d'activation $\text{ReLU}(x) = \max(0, x)$ :
+\begin{equation}
+    8 \xrightarrow{\;\text{ReLU}\;} 64 \xrightarrow{\;\text{ReLU}\;} 64 \xrightarrow{\;\text{linéaire}\;} 2.
+\end{equation}
+Il totalise $8 \times 64 + 64 + 64 \times 64 + 64 + 64 \times 2 + 2 = 4\,802$ paramètres (contre $161$ pour le réseau génétique). L'activation $\text{ReLU}$ est préférée à $\tanh$ car sa dérivée vaut $1$ sur la partie positive, ce qui évite la saturation des gradients lors de la rétropropagation.
+
+\subsection{Récompenses, équation de Bellman et Double DQN}
+
+À chaque transition $(\mathbf{s}, a, r, \mathbf{s}', d)$ — où $d \in \{0, 1\}$ indique si l'oiseau vient de mourir — l'environnement attribue une récompense immédiate :
+\begin{itemize}
+    \item $r = +0{,}05$ pour chaque frame survécue ;
+    \item $r = +1{,}0$ lorsqu'un tuyau est franchi ;
+    \item $r = -1{,}0$ en cas de collision.
+\end{itemize}
+
+Pour corriger la prédiction $Q(\mathbf{s}, a)$ après avoir observé la récompense $r$ et l'état suivant $\mathbf{s}'$, on calcule une valeur cible via l'équation de Bellman. Afin d'éviter la surestimation classique des valeurs $Q$, nous utilisons la variante \textbf{Double DQN} : le réseau principal choisit la meilleure action suivante, tandis qu'une copie figée (le \textit{Target Network} $Q_{\text{target}}$) évalue sa valeur :
+\begin{equation}
+    y_{\text{cible}} = r + \gamma (1 - d)\, Q_{\text{target}}\!\left(\mathbf{s}',\; \arg\max_{a'} Q(\mathbf{s}', a')\right),
+\end{equation}
+avec $\gamma = 0{,}99$ (facteur d'actualisation qui donne légèrement plus de poids aux récompenses proches qu'aux récompenses lointaines). En cas de collision ($d = 1$), le terme futur disparaît et $y_{\text{cible}} = -1{,}0$.
+
+L'écart entre $Q(\mathbf{s}, a)$ et $y_{\text{cible}}$ est minimisé à l'aide de la perte de Huber (\texttt{SmoothL1Loss}), moins sensible aux valeurs extrêmes qu'une erreur quadratique classique, avec l'optimiseur Adam ($\text{lr} = 5 \times 10^{-4}$) et un écrêtage du gradient à $5{,}0$.
+
+\subsection{Stabilité : \textit{Replay Buffer} et \textit{Target Network}}
+
+Deux mécanismes sont indispensables pour empêcher le réseau de diverger ou d'oublier ce qu'il vient d'apprendre :
 \begin{enumerate}
-    \item étudier l'influence des hyperparamètres de l'algorithme génétique (taux de mutation, taille de population, nombre de générations) sur le plateau observé autour de 22 tuyaux ;
-    \item implémenter la seconde méthode (Deep RL — DQN) sur exactement le même environnement à 8 entrées et difficulté progressive ;
-    \item comparer directement les deux méthodes sur les mêmes courbes (en fonction du nombre de parties jouées) et sur les 10 mêmes graines de test.
+    \item \textbf{\textit{Replay Buffer} (50\,000 transitions) :} dans \textit{Flappy Bird}, des frames consécutives sont fortement corrélées. Stocker les 50\,000 dernières transitions dans une mémoire circulaire et tirer aléatoirement des mini-lots de 64 souvenirs toutes les 2 frames casse cette corrélation et permet de réutiliser chaque expérience plusieurs fois.
+    \item \textbf{\textit{Target Network} (synchronisé toutes les 500 étapes) :} si le réseau principal calculait lui-même $y_{\text{cible}}$, la cible bougerait à chaque mise à jour des poids. Figer $Q_{\text{target}}$ pendant 500 étapes stabilise la convergence.
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+        box/.style={draw=ink!75, fill=white, rounded corners=3pt, align=center, font=\footnotesize, inner sep=6pt, minimum height=0.95cm},
+        >=Stealth
+    ]
+        \node[box, text width=2.7cm] (env) {\textbf{Environnement}\\état $\mathbf{s}$, action $a$\\$\rightarrow r, \mathbf{s}', d$};
+        \node[box, text width=2.9cm, right=1.0cm of env] (buf) {\textbf{Replay Buffer}\\50\,000 transitions\\mini-lot de 64};
+        \node[box, draw=accent, fill=accentSoft!40, text width=2.7cm, above right=0.35cm and 1.1cm of buf] (qnet) {\textbf{Réseau Q}\\$8{\to}64{\to}64{\to}2$\\prédit $Q(\mathbf{s}, a)$};
+        \node[box, text width=2.7cm, below right=0.35cm and 1.1cm of buf] (tnet) {\textbf{Target Network}\\copie figée\\(sync / 500 pas)};
+        \node[box, text width=2.7cm, right=4.6cm of buf] (loss) {\textbf{Perte Huber}\\$|Q - y_{\text{cible}}|$\\descente gradient};
+
+        \draw[->, ink!80] (env.east) -- (buf.west);
+        \draw[->, ink!80] (buf.east) -- ++(0.45,0) |- (qnet.west);
+        \draw[->, ink!80] (buf.east) -- ++(0.45,0) |- (tnet.west);
+        \draw[->, ink!80] (qnet.east) -| (loss.north);
+        \draw[->, ink!80] (tnet.east) -| (loss.south);
+        \draw[->, dashed, accent] (loss.north) ++(0,0.65) -| (qnet.north) node[pos=0.25, above, font=\scriptsize] {mise à jour des poids};
+        \draw[->, dashed, muted] (qnet.south) -- (tnet.north) node[midway, right, font=\scriptsize] {copie};
+    \end{tikzpicture}
+    \caption{Boucle d'apprentissage Double DQN avec mémoire de répétition et réseau cible.}
+    \label{fig:dqn_cycle}
+\end{figure}
+
+\subsection{Exploration $\epsilon$-greedy adaptée à Flappy Bird}
+
+Au début de l'entraînement, les poids du réseau Q sont aléatoires. À chaque frame, l'agent suit une politique $\epsilon$-greedy : avec probabilité $\epsilon$, il explore en choisissant une action aléatoire ; avec probabilité $1 - \epsilon$, il exploite son réseau ($\arg\max Q$). La valeur de $\epsilon$ décroît linéairement de $1{,}0$ à $0{,}02$ sur les 900 premières parties, puis reste à $0{,}02$ jusqu'à la fin (et $0$ en phase de test).
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[
+            width=0.78\textwidth,
+            height=4.2cm,
+            xlabel={Parties jouées (épisodes)},
+            ylabel={Probabilité d'exploration $\epsilon$},
+            xmin=0, xmax=1750,
+            ymin=0, ymax=1.08,
+            grid=both,
+            grid style={dashed, rulegray},
+            label style={font=\small},
+            tick label style={font=\footnotesize\color{muted}},
+        ]
+            \addplot[accent, thick] coordinates {(0,1.0) (900,0.02) (1750,0.02)};
+            \draw[muted, dashed] (axis cs:900,0) -- (axis cs:900,1.0);
+            \node[muted, font=\scriptsize, anchor=south west] at (axis cs:920,0.12) {exploitation dominante ($\epsilon = 0{,}02$)};
+            \node[accent, font=\scriptsize, anchor=west] at (axis cs:220,0.78) {décroissance linéaire};
+        \end{axis}
+    \end{tikzpicture}
+    \caption{Décroissance du taux d'exploration $\epsilon$ au cours des 1\,750 parties.}
+    \label{fig:epsilon}
+\end{figure}
+
+Un ajustement spécifique à \textit{Flappy Bird} est nécessaire lors de l'exploration aléatoire : un tirage uniforme 50\,\% / 50\,\% à 60\,Hz ferait sauter l'oiseau 30 fois par seconde, le maintenant collé au plafond. Lorsqu'une action aléatoire est tirée, la probabilité de sauter est donc fixée à $p_{\text{jump}} = 0{,}12$ ($\approx 7$ sauts/s), ce qui permet à l'agent d'explorer toute la hauteur de l'écran et de découvrir les ouvertures entre les tuyaux.
+
+% ============================================================================
+% 5. COMPARAISON GA VS DQN & PISTES D'APPROFONDISSEMENT
+% ============================================================================
+\section{Protocole de comparaison et perspectives}
+
+\subsection{Comparaison à budget équitable (1\,750 parties)}
+
+Pour comparer objectivement les deux méthodes, le nombre total de parties jouées est fixé à $1\,750$ dans les deux notebooks :
+\begin{itemize}
+    \item \textbf{Algorithme génétique :} 35 générations $\times$ 50 oiseaux $= 1\,750$ parties.
+    \item \textbf{Double DQN :} 1\,750 épisodes, avec une évaluation déterministe ($\epsilon = 0$) toutes les 50 parties sur 5 parcours de validation (distincts des 10 parcours de test) afin d'aligner exactement les deux courbes sur le même axe horizontal.
+\end{itemize}
+
+\begin{table}[H]
+    \centering
+    \renewcommand{\arraystretch}{1.24}
+    \small
+    \begin{tabular}{>{\bfseries}p{3.8cm} p{4.8cm} p{4.8cm}}
+        \toprule
+        Critère & Algorithme génétique (V3) & Double DQN (Notebook 02) \\
+        \midrule
+        Architecture & $8 \rightarrow 16 \rightarrow 1$ ($\tanh$) & $8 \rightarrow 64 \rightarrow 64 \rightarrow 2$ ($\text{ReLU}$) \\
+        Nombre de paramètres & 161 & 4\,802 \\
+        Mécanisme & Sélection, croisement, mutation & Gradient (Adam, Huber, Double DQN) \\
+        Budget d'entraînement & 1\,750 parties (35 gén. $\times$ 50) & 1\,750 parties (épisodes) \\
+        Benchmark 10 seeds & \textbf{16{,}2 $\pm$ 6{,}4} (min 2, max 22) & \textit{À compléter après exécution Colab} \\
+        \bottomrule
+    \end{tabular}
+    \caption{Synthèse comparative des deux modèles sur le même protocole de 1\,750 parties.}
+    \label{tab:ga_vs_dqn}
+\end{table}
+
+Les deux cerveaux exportés au format JSON (\texttt{ga\_best\_brain.json} et \texttt{dqn\_best\_brain.json}) sont directement compatibles avec l'interface web, qui propose un mode \textbf{GA vs DQN} (deux oiseaux robotiques volant en parallèle sur les mêmes tuyaux) ainsi qu'un affichage des courbes superposées ou côte à côte.
+
+\subsection{Pistes d'approfondissement}
+
+Une fois le premier run DQN de 1\,750 parties évalué, deux axes d'étude permettront de confirmer et d'améliorer les performances :
+\begin{enumerate}
+    \item \textbf{Allonger l'entraînement et lisser les courbes :} pousser le budget à $5\,000$ voire $10\,000$ parties (et moyenner chaque courbe sur 3 à 5 graines aléatoires) afin de réduire le bruit inter-générations, lisser la courbe $\text{Score}(\text{parties jouées})$ et mesurer le véritable plafond asymptotique de chaque méthode sous difficulté progressive.
+    \item \textbf{Étude d'hyperparamètres :} tester l'effet du taux et de l'amplitude de mutation ($\sigma$) ainsi que de la taille de population côté génétique ; tester la sensibilité au taux d'apprentissage, au schéma de récompenses (par exemple pénaliser légèrement la distance verticale au centre du trou) et à la taille du \textit{Replay Buffer} côté DQN.
 \end{enumerate}
 
 % ============================================================================
-% 5. LIENS ET RESSOURCES DU PROJET
+% 6. LIENS ET RESSOURCES DU PROJET
 % ============================================================================
 \section{Ressources et liens}
 
-L'ensemble du projet (code source, entraînement reproductible et démonstration jouable) est accessible en ligne :
+L'ensemble du projet (code source, entraînements reproductibles et démonstration jouable) est accessible en ligne :
 \begin{itemize}
-    \item \textbf{Page interactive (jouer contre l'IA dans le navigateur) :} \url{https://virgilebausset.github.io/flappy-bird-ai/}
+    \item \textbf{Page interactive (jouer contre l'IA et comparer GA vs DQN) :} \url{https://virgilebausset.github.io/flappy-bird-ai/}
     \item \textbf{Site personnel :} \url{https://virgilebausset.github.io/}
     \item \textbf{Dépôt GitHub (code source, poids et métriques) :} \url{https://github.com/Virgile2860/flappy-bird-ai}
-    \item \textbf{Notebook Google Colab :} \url{https://colab.research.google.com/github/Virgile2860/flappy-bird-ai/blob/main/01_flappy_bird_genetic_algorithm.ipynb}
+    \item \textbf{Notebook 01 — Algorithme Génétique (Colab) :} \url{https://colab.research.google.com/github/Virgile2860/flappy-bird-ai/blob/main/01_flappy_bird_genetic_algorithm.ipynb}
+    \item \textbf{Notebook 02 — Deep RL / Double DQN (Colab) :} \url{https://colab.research.google.com/github/Virgile2860/flappy-bird-ai/blob/main/02_flappy_bird_dqn.ipynb}
 \end{itemize}
 
 \end{document}
