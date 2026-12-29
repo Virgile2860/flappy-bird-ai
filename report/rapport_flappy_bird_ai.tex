@@ -104,7 +104,7 @@ Avant d'arrêter le choix sur \textit{Flappy Bird}, deux autres jeux visuels ont
 Le projet est séparé en deux composants qui partagent les mêmes constantes physiques (cadence fixe à 60 images par seconde, gravité, impulsion de saut et géométrie des tuyaux) :
 
 \begin{itemize}
-    \item \textbf{Notebook Google Colab (Python, NumPy, Pillow, ImageIO) :} contient le moteur de jeu, la boucle d'entraînement, l'enregistrement de vidéos MP4, l'évaluation sur parties de test et l'export des poids (\texttt{*_best\_brain.json}) ainsi que des métriques (\texttt{*_metrics.json}) au format texte structuré JSON (détaillé en annexe~\ref{annexe:details}).
+    \item \textbf{Notebook Google Colab (Python, NumPy, Pillow, ImageIO) :} contient le moteur de jeu, la boucle d'entraînement, l'enregistrement de vidéos MP4, l'évaluation sur parties de test et l'export des poids (\texttt{*\_best\_brain.json}) ainsi que des métriques (\texttt{*\_metrics.json}) au format texte structuré JSON (détaillé en annexe~\ref{annexe:details}).
     \item \textbf{Interface web locale (\texttt{play/index.html}) :} une page HTML/JavaScript sans dépendance externe exécutant le jeu à 60\,Hz fixe. Elle permet de jouer en mode humain, de charger un modèle entraîné pour le regarder jouer ou l'affronter en simultané, de modifier les paramètres physiques en direct (vitesse, gravité, ouverture des tuyaux), d'observer les appuis de l'IA sur un oscilloscope temps réel et d'afficher les courbes et vidéos issues de Colab.
 \end{itemize}
 
