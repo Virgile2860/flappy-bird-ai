@@ -1,0 +1,25 @@
+#!/bin/zsh
+set -e
+PROJ_DIR="$HOME/Desktop/Autres/Projet_IA_Flappy_Bird"
+SITE_DIR="/Users/virgile/.gemini/antigravity/scratch/virgilebausset-portfolio"
+DRIVE_GA_NB_ID="1f4BrsYaz8rLNGqrBhmH3rSN3EX68gEbI"
+
+echo "1/3 -> Syncing web files to portfolio site..."
+cp "$PROJ_DIR/play/index.html" "$SITE_DIR/flappy-bird-ai/index.html"
+cp "$PROJ_DIR/exports/ga_best_brain.json" "$PROJ_DIR/exports/ga_metrics.json" "$SITE_DIR/flappy-bird-ai/" 2>/dev/null || true
+cp "$PROJ_DIR/exports/dqn_best_brain.json" "$PROJ_DIR/exports/dqn_metrics.json" "$SITE_DIR/flappy-bird-ai/" 2>/dev/null || true
+
+echo "2/3 -> Pushing both repositories to GitHub..."
+git -C "$PROJ_DIR" add -A
+git -C "$PROJ_DIR" diff --cached --quiet || git -C "$PROJ_DIR" commit -m "${1:-Sync project updates}"
+git -C "$PROJ_DIR" push origin main
+
+git -C "$SITE_DIR" add flappy-bird-ai/
+git -C "$SITE_DIR" diff --cached --quiet || git -C "$SITE_DIR" commit -m "${1:-Sync Flappy Bird AI web assets}"
+git -C "$SITE_DIR" push origin main
+
+echo "3/3 -> Syncing GA notebook to Google Drive (if gdrive CLI available)..."
+if command -v gdrive >/dev/null 2>&1; then
+  gdrive mutate update "$DRIVE_GA_NB_ID" "$PROJ_DIR/01_flappy_bird_genetic_algorithm.ipynb" --mime-type application/vnd.google.colaboratory || true
+fi
+echo "All synced: Desktop <-> GitHub <-> Site <-> Google Drive!"

@@ -1,0 +1,23 @@
+SCRIPT VOIX OFF — FLAPPY BIRD AI (62 secondes)
+==================================================
+
+[00.0s – 06.5s] (gen 1 · 50 oiseaux · 0 tuyau)
+» J'ai lâché 50 IA sur Flappy Bird sans aucune triche... et au début, elles s'écrasent toutes à zéro.
+
+[06.5s – 15.5s] (vision équitable · 2 images seulement)
+» Sur ma première version, elles faisaient 100 sur 100 direct parce que je leur donnais la vitesse et les tuyaux hors écran. J'ai tout coupé : maintenant elles ne voient que l'écran, comme un humain.
+
+[15.5s – 27.5s] (gen 4 → gen 20 → gen 32)
+» À chaque fin de partie, je garde les 5 meilleurs cerveaux, je mélange leurs poids avec un peu de hasard, et je relance 50 oiseaux. Vers 500 parties ça commence à passer, et à 1000 parties toute la nuée suit.
+
+[27.5s – 35.5s] (difficulté progressive · vitesse ↑ trou ↓)
+» Et pour éviter qu'elle devienne trop vite imbattable, le jeu accélère et les tuyaux se resserrent à chaque point.
+
+[35.5s – 42.0s] (test #1 · parcours inédit · crash à 2)
+» Sur 10 parcours jamais vus, le premier test se plante complètement et meurt dès le 2e tuyau.
+
+[42.0s – 53.5s] (test #3 · score 22 · moyenne 16,2)
+» Mais sur les autres, le champion monte jusqu'à 22 tuyaux malgré la vitesse, pour une moyenne de 16,2 sur dix tests. Pas parfait, mais 100 % sans triche.
+
+[53.5s – 62.0s] (humain vs ia · épisode 2 : deep rl)
+» Tu peux affronter mon IA directement sur mon site dans la bio pour voir si tu fais mieux. Abonne-toi : prochain épisode, je la fais affronter du Deep RL.
