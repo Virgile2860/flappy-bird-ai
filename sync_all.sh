@@ -8,6 +8,8 @@ echo "1/3 -> Syncing web files to portfolio site..."
 cp "$PROJ_DIR/play/index.html" "$SITE_DIR/flappy-bird-ai/index.html"
 cp "$PROJ_DIR/exports/ga_best_brain.json" "$PROJ_DIR/exports/ga_metrics.json" "$SITE_DIR/flappy-bird-ai/" 2>/dev/null || true
 cp "$PROJ_DIR/exports/dqn_best_brain.json" "$PROJ_DIR/exports/dqn_metrics.json" "$SITE_DIR/flappy-bird-ai/" 2>/dev/null || true
+cp "$PROJ_DIR/exports/llm_challenge/claude_brain.json" "$PROJ_DIR/exports/llm_challenge/gemini_brain.json" "$PROJ_DIR/exports/llm_challenge/chatgpt_brain.json" "$SITE_DIR/flappy-bird-ai/" 2>/dev/null || true
+cp "$PROJ_DIR/exports/llm_challenge/claude_brain.json" "$PROJ_DIR/exports/llm_challenge/gemini_brain.json" "$PROJ_DIR/exports/llm_challenge/chatgpt_brain.json" "$PROJ_DIR/play/" 2>/dev/null || true
 
 echo "2/3 -> Pushing both repositories to GitHub..."
 git -C "$PROJ_DIR" add -A
