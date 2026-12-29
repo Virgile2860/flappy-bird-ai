@@ -53,9 +53,13 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\footnotesize\color{muted}Comparaison d'algorithmes d'apprentissage sur Flappy Bird}
-\fancyhead[R]{\footnotesize\color{muted}\thepage}
+\fancyhead[R]{\footnotesize\color{muted}Virgile Bausset}
+\fancyfoot[L]{\footnotesize\color{muted}Virgile Bausset}
+\fancyfoot[R]{\footnotesize\color{muted}\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 \renewcommand{\headrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\footrulewidth}{0.4pt}
+\renewcommand{\footrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height \footrulewidth\hfill}}
 
 \title{\vspace{-1cm}\textbf{Comparaison de deux méthodes d'apprentissage automatique sur Flappy Bird}\\[12pt]
 \large\color{muted} Algorithme génétique et apprentissage par renforcement profond (Double DQN)\\sous contrainte de vision équitable}
@@ -76,7 +80,7 @@
 
 \subsection{Objectif du projet}
 
-L'objectif de ce projet est de comparer deux approches différentes de l'apprentissage automatique sur un même jeu vidéo : la \textbf{neuroévolution par algorithme génétique} et l'\textbf{apprentissage par renforcement profond} (\textit{Deep RL}).
+L'objectif de ce projet est de comparer deux approches différentes de l'apprentissage automatique sur un même jeu vidéo : la \textbf{neuroévolution par algorithme génétique} (\textbf{GA}, pour \textit{Genetic Algorithm}) et l'\textbf{apprentissage par renforcement profond} (\textit{Deep RL}, ici via un réseau \textbf{DQN} pour \textit{Deep Q-Network}).
 
 Plutôt que d'entraîner un modèle isolément, l'idée est de mettre les deux méthodes exactement dans les mêmes conditions — même physique, mêmes informations en entrée, même protocole de test — afin de mesurer :
 \begin{itemize}
@@ -102,7 +106,7 @@ Avant d'arrêter le choix sur \textit{Flappy Bird}, deux autres jeux visuels ont
 Le projet est séparé en deux composants qui partagent les mêmes constantes physiques (cadence fixe à 60 images par seconde, gravité, impulsion de saut et géométrie des tuyaux) :
 
 \begin{itemize}
-    \item \textbf{Notebook Google Colab (Python, NumPy, Pillow, ImageIO) :} contient le moteur de jeu, la boucle d'entraînement, l'enregistrement de vidéos MP4 à différentes générations, l'évaluation sur parties de test et l'export des poids (\texttt{ga\_best\_brain.json}) ainsi que des métriques (\texttt{ga\_metrics.json}).
+    \item \textbf{Notebook Google Colab (Python, NumPy, Pillow, ImageIO) :} contient le moteur de jeu, la boucle d'entraînement, l'enregistrement de vidéos MP4 à différentes générations, l'évaluation sur parties de test et l'export des poids (\texttt{ga\_best\_brain.json}) ainsi que des métriques (\texttt{ga\_metrics.json}). Le format \textbf{JSON} (\textit{JavaScript Object Notation}) est un format de fichier texte standard structuré en paires clé--valeur et en listes, lisible aussi bien par Python que par JavaScript : il sert ici de passerelle pour transférer les matrices de poids du modèle entraîné vers le navigateur.
     \item \textbf{Interface web locale (\texttt{play/index.html}) :} une page HTML/JavaScript sans dépendance externe exécutant le jeu à 60\,Hz fixe. Elle permet de jouer en mode humain, de charger un modèle entraîné pour le regarder jouer ou l'affronter en simultané, de modifier les paramètres physiques en direct (vitesse, gravité, ouverture des tuyaux), d'observer les appuis de l'IA sur un oscilloscope temps réel et d'afficher les courbes et vidéos issues de Colab.
 \end{itemize}
 
@@ -179,46 +183,62 @@ Pour permettre à l'agent de percevoir le mouvement — comme l'œil humain qui 
 
 \begin{figure}[H]
     \centering
-    \begin{tikzpicture}[scale=0.80, >=Stealth]
-        % Écran visible
-        \fill[accentSoft!35] (0,0.5) rectangle (6,5);
-        \fill[rulegray!45] (0,0) rectangle (6,0.5);
-        \draw[ink, thick] (0,0) rectangle (6,5);
-        \draw[ink!70, thick] (0,0.5) -- (6,0.5);
+    \begin{tikzpicture}[scale=0.72, >=Stealth]
+        % Écran visible [0, 5.4] x [0, 5.2]
+        \fill[accentSoft!35] (0,0.6) rectangle (5.4,5.2);
+        \fill[rulegray!45] (0,0) rectangle (5.4,0.6);
+        \draw[ink, thick] (0,0) rectangle (5.4,5.2);
+        \draw[ink!70, thick] (0,0.6) -- (5.4,0.6);
 
         % Zone hors écran
-        \fill[rulegray!30] (6,0) rectangle (8.2,5);
-        \draw[muted, dashed] (6,0) rectangle (8.2,5);
-        \node[muted, font=\scriptsize, align=center] at (7.1,4.4) {Hors écran\\($x \ge 400$)\\masqué};
+        \fill[rulegray!30] (5.4,0) rectangle (7.8,5.2);
+        \draw[muted, dashed] (5.4,0) rectangle (7.8,5.2);
+        \node[muted, font=\scriptsize, align=center] at (6.6,4.5) {Hors écran\\($x \ge 400$)\\masqué};
 
         % Tuyau visible
-        \fill[curve3!65] (3.6,3.4) rectangle (4.45,5);
-        \draw[ink!80] (3.6,3.4) rectangle (4.45,5);
-        \fill[curve3!65] (3.6,0.5) rectangle (4.45,1.8);
-        \draw[ink!80] (3.6,0.5) rectangle (4.45,1.8);
+        \fill[curve3!65] (3.5,3.5) rectangle (4.3,5.2);
+        \draw[ink!80] (3.5,3.5) rectangle (4.3,5.2);
+        \fill[curve3!65] (3.5,0.6) rectangle (4.3,1.85);
+        \draw[ink!80] (3.5,0.6) rectangle (4.3,1.85);
 
         % Tuyau hors écran
-        \fill[rulegray!75] (6.7,3.8) rectangle (7.45,5);
-        \fill[rulegray!75] (6.7,0.5) rectangle (7.45,2.2);
+        \fill[rulegray!75] (6.3,3.8) rectangle (7.0,5.2);
+        \fill[rulegray!75] (6.3,0.6) rectangle (7.0,2.2);
 
         % Oiseau
-        \fill[accent] (1.35,2.55) circle (0.22);
-        \draw[ink] (1.35,2.55) circle (0.22);
+        \fill[accent] (1.3,2.65) circle (0.22);
+        \draw[ink] (1.3,2.65) circle (0.22);
 
-        % Cotes
-        \draw[curve2, thick, <->] (0.55,2.55) -- (0.55,5) node[midway, left, font=\scriptsize, fill=white, inner sep=1pt] {\texttt{bird\_y}};
-        \draw[accent, thick, <->] (0,4.6) -- (3.6,4.6) node[midway, below, font=\scriptsize, fill=white, inner sep=1pt] {\texttt{pipe\_x}};
-        \draw[muted, dashed] (1.57,2.55) -- (3.6,3.4) node[midway, above, sloped, font=\scriptsize] {\texttt{pipe\_top}};
-        \draw[muted, dashed] (1.57,2.55) -- (3.6,1.8) node[midway, below, sloped, font=\scriptsize] {\texttt{pipe\_bot}};
+        % Cotes propres (zéro chevauchement)
+        \draw[curve2, thick, <->] (0.55,2.65) -- (0.55,5.2);
+        \node[curve2, font=\scriptsize, fill=white, inner sep=1.5pt, anchor=east] at (0.45,3.9) {\texttt{bird\_y}};
 
-        \node[ink, font=\footnotesize] at (3,5.3) {Écran visible ($400 \times 600$\,px)};
-        \draw[ink, thick, ->] (8.5,2.5) -- (9.3,2.5);
+        \draw[accent, thick, <->] (0,4.85) -- (3.5,4.85);
+        \node[accent, font=\scriptsize, fill=white, inner sep=1.5pt, anchor=north] at (1.75,4.72) {\texttt{pipe\_x}};
 
-        \node[draw=rulegray, fill=white, rounded corners=2pt, align=left, font=\footnotesize, inner sep=7pt, right] at (9.4,2.5) {
-            \textbf{Vecteur d'entrée (8 valeurs)}\\[3pt]
-            \textit{Instant $t$ :} \texttt{bird\_y}, \texttt{pipe\_x}, \texttt{pipe\_top}, \texttt{pipe\_bot}\\
-            \textit{Instant $t{-}1$ :} \texttt{bird\_y}, \texttt{pipe\_x}, \texttt{pipe\_top}, \texttt{pipe\_bot}\\[4pt]
-            \color{muted}\scriptsize Différence $t / (t{-}1)$ $\Rightarrow$ vitesses inférées
+        \draw[muted, dashed] (1.52,2.65) -- (3.5,3.5);
+        \node[ink, font=\scriptsize, fill=white, inner sep=1pt] at (2.45,3.38) {\texttt{pipe\_top}};
+
+        \draw[muted, dashed] (1.52,2.65) -- (3.5,1.85);
+        \node[ink, font=\scriptsize, fill=white, inner sep=1pt] at (2.45,1.95) {\texttt{pipe\_bot}};
+
+        \node[ink, font=\footnotesize] at (2.7,5.55) {Écran visible ($400 \times 600$\,px)};
+
+        % Flèche et boîte de droite bien espacée
+        \draw[ink, thick, ->] (8.1,2.6) -- (8.9,2.6);
+        \node[draw=rulegray, fill=white, rounded corners=3pt, align=left, font=\scriptsize, inner sep=7pt, anchor=west] at (9.1,2.6) {
+            \textbf{Vecteur d'entrée (8 valeurs)}\\[5pt]
+            \textbf{Instant $t$ (présent) :}\\
+            \texttt{1. bird\_y(t)}\\
+            \texttt{2. pipe\_x(t)}\\
+            \texttt{3. pipe\_top(t)}\\
+            \texttt{4. pipe\_bot(t)}\\[5pt]
+            \textbf{Instant $t{-}1$ (précédent) :}\\
+            \texttt{5. bird\_y(t-1)}\\
+            \texttt{6. pipe\_x(t-1)}\\
+            \texttt{7. pipe\_top(t-1)}\\
+            \texttt{8. pipe\_bot(t-1)}\\[4pt]
+            \color{muted}Différence $t / (t{-}1)$ $\Rightarrow$ vitesses inférées
         };
     \end{tikzpicture}
     \caption{Représentation des 8 entrées visuelles transmises au réseau.}
@@ -268,7 +288,7 @@ La couche cachée regroupe 16 neurones utilisant la fonction d'activation $\tanh
     z = \mathbf{h} W_2 + b_2, \qquad
     \text{sauter} \iff z > 0.
 \end{equation}
-L'ensemble du réseau représente $8 \times 16 + 16 + 16 \times 1 + 1 = 161$ paramètres.
+Chaque connexion entre deux couches porte un poids et chaque neurone qui reçoit des connexions possède un biais. La première couche ($8 \to 16$) compte ainsi $8 \times 16 = 128$ poids et $16$ biais ; la couche de sortie ($16 \to 1$) compte $16 \times 1 = 16$ poids et $1$ biais, soit $128 + 16 + 16 + 1 = 161$ paramètres au total.
 
 \begin{figure}[H]
     \centering
@@ -327,28 +347,30 @@ Les 50 individus de la génération $g+1$ sont obtenus de la manière suivante :
 \begin{enumerate}
     \item \textbf{Élitisme (5 oiseaux) :} les 5 meilleurs réseaux sont recopiés sans modification afin de ne pas perdre la meilleure solution trouvée.
     \item \textbf{Sélection par tournoi ($k = 5$) :} pour chacun des 45 emplacements restants, on tire 5 oiseaux au hasard et on retient le meilleur des 5 comme parent. Cela favorise les bons individus tout en laissant une chance à des solutions intermédiaires, ce qui maintient la diversité.
-    \item \textbf{Croisement (40\,\%) ou clonage (60\,\%) :} dans 40\,\% des cas, un second tournoi désigne un second parent et chaque poids de l'enfant est choisi aléatoirement chez l'un des deux parents. Dans 60\,\% des cas, l'enfant est simplement cloné depuis le premier parent.
-    \item \textbf{Mutation ($p = 0{,}15$, $\sigma = 0{,}25$) :} chaque poids et biais des 45 enfants a 15\,\% de chance de recevoir un bruit gaussien $\mathcal{N}(0, 0{,}25^2)$.
+    \item \textbf{Clonage (60\,\%) ou croisement (40\,\%) :} dans 60\,\% des cas, l'enfant est simplement un clone (copie directe) du parent choisi par le tournoi. Dans les 40\,\% restants, un second tournoi désigne un second parent et chaque poids de l'enfant est tiré à pile ou face chez l'un des deux parents.
+    \item \textbf{Mutation ($p = 0{,}15$, $\sigma = 0{,}25$) :} chaque poids et biais des 45 enfants a 15\,\% de chance de recevoir un \textbf{bruit gaussien} $\mathcal{N}(0, 0{,}25^2)$, c'est-à-dire une perturbation aléatoire tirée selon une courbe en cloche centrée en $0$ (la majorité des modifications sont fines, entre $-0{,}25$ et $+0{,}25$, avec de rares sauts plus grands).
 \end{enumerate}
 
 \begin{figure}[H]
     \centering
     \begin{tikzpicture}[
-        box/.style={draw=ink!75, fill=white, rounded corners=3pt, align=center, font=\footnotesize, inner sep=6pt, minimum height=1.0cm},
+        scale=0.82, transform shape,
+        box/.style={draw=ink!75, fill=white, rounded corners=3pt, align=center, font=\footnotesize, inner sep=6pt, minimum height=1.1cm},
         >=Stealth
     ]
-        \node[box, text width=2.5cm] (eval) {\textbf{Évaluation}\\50 oiseaux\\calcul \textit{fitness}};
-        \node[box, text width=2.3cm, above right=0.35cm and 1.0cm of eval] (elite) {\textbf{Élitisme}\\5 meilleurs\\conservés};
-        \node[box, text width=2.9cm, below right=0.35cm and 1.0cm of eval] (tour) {\textbf{Tournoi ($k{=}5$)}\\+ croisement (40\,\%)\\45 enfants};
-        \node[box, text width=2.4cm, right=0.8cm of tour] (mut) {\textbf{Mutation}\\$p=0{,}15$\\$\sigma=0{,}25$};
-        \node[box, text width=2.4cm, right=4.3cm of eval] (next) {\textbf{Génération $g{+}1$}\\50 oiseaux};
+        \node[box, text width=2.6cm] (eval) at (0,0) {\textbf{1. Évaluation}\\50 oiseaux\\calcul \textit{fitness}};
+        \node[box, text width=2.5cm] (elite) at (4.4,1.35) {\textbf{2a. Élitisme}\\Top 5 copiés\\tels quels};
+        \node[box, text width=2.9cm] (tour) at (4.4,-1.35) {\textbf{2b. Tournoi ($k{=}5$)}\\clonage (60\,\%) ou\\croisement (40\,\%)};
+        \node[box, text width=2.5cm] (mut) at (8.8,-1.35) {\textbf{3. Mutation}\\bruit gaussien\\$p=0{,}15,\; \sigma=0{,}25$};
+        \node[box, text width=2.6cm] (next) at (12.7,0) {\textbf{4. Génération $g{+}1$}\\5 élites + 45 enfants\\$= 50$ oiseaux};
 
-        \draw[->, ink!80] (eval.east) -- ++(0.4,0) |- (elite.west);
-        \draw[->, ink!80] (eval.east) -- ++(0.4,0) |- (tour.west);
-        \draw[->, ink!80] (tour.east) -- (mut.west);
-        \draw[->, ink!80] (elite.east) -| (next.north);
-        \draw[->, ink!80] (mut.east) -| (next.south);
-        \draw[->, dashed, muted] (next.north) ++(0,0.65) -| (eval.north) node[pos=0.25, above, font=\scriptsize] {répété sur 35 générations};
+        \draw[->, ink!80, thick] (eval.east) -- (2.1,0) |- (elite.west);
+        \draw[->, ink!80, thick] (eval.east) -- (2.1,0) |- (tour.west);
+        \draw[->, ink!80, thick] (tour.east) -- (mut.west);
+        \draw[->, ink!80, thick] (elite.east) -| (next.north);
+        \draw[->, ink!80, thick] (mut.east) -| (next.south);
+        \draw[->, dashed, muted, thick] (next.north) -- (12.7,2.65) -- (0,2.65) -- (eval.north);
+        \node[muted, font=\scriptsize, fill=white, inner sep=2pt] at (6.35,2.65) {boucle répétée sur 35 générations (1\,750 parties)};
     \end{tikzpicture}
     \caption{Cycle de renouvellement d'une génération.}
     \label{fig:ga_cycle}
@@ -473,15 +495,15 @@ En \textit{Q-Learning}, le réseau ne prédit pas directement une décision bina
 \begin{equation}
     Q(\mathbf{s}, 0) \;\; \text{(planer)} \qquad \text{et} \qquad Q(\mathbf{s}, 1) \;\; \text{(sauter)}.
 \end{equation}
-En phase d'exploitation, l'agent choisit simplement l'action de plus grande valeur : $a^* = \arg\max_{a \in \{0,1\}} Q(\mathbf{s}, a)$.
+En phase d'exploitation, l'agent choisit l'action de plus grande valeur : $a^* = \arg\max_{a \in \{0,1\}} Q(\mathbf{s}, a)$ (la notation $\arg\max$, pour \textit{argument du maximum}, désigne l'\textbf{action} $a$ qui atteint la valeur maximale, et non cette valeur elle-même).
 
 Le réseau est implémenté en PyTorch avec deux couches cachées de 64 neurones utilisant la fonction d'activation $\text{ReLU}(x) = \max(0, x)$ :
 \begin{equation}
     8 \xrightarrow{\;\text{ReLU}\;} 64 \xrightarrow{\;\text{ReLU}\;} 64 \xrightarrow{\;\text{linéaire}\;} 2.
 \end{equation}
-Il totalise $8 \times 64 + 64 + 64 \times 64 + 64 + 64 \times 2 + 2 = 4\,802$ paramètres (contre $161$ pour le réseau génétique). L'activation $\text{ReLU}$ est préférée à $\tanh$ car sa dérivée vaut $1$ sur la partie positive, ce qui évite la saturation des gradients lors de la rétropropagation.
+En additionnant les poids et les biais de chaque couche, on obtient $(8 \times 64 + 64) + (64 \times 64 + 64) + (64 \times 2 + 2) = 576 + 4\,160 + 130 = \mathbf{4\,866}$ paramètres (contre $161$ pour le réseau génétique). L'activation $\text{ReLU}$ est préférée à $\tanh$ car sa dérivée vaut $1$ sur la partie positive, ce qui évite la saturation des gradients lors de la rétropropagation.
 
-\subsection{Récompenses, équation de Bellman et Double DQN}
+\subsection{Récompenses, équation de Bellman et descente de gradient}
 
 À chaque transition $(\mathbf{s}, a, r, \mathbf{s}', d)$ — où $d \in \{0, 1\}$ indique si l'oiseau vient de mourir — l'environnement attribue une récompense immédiate :
 \begin{itemize}
@@ -489,42 +511,55 @@ Il totalise $8 \times 64 + 64 + 64 \times 64 + 64 + 64 \times 2 + 2 = 4\,802$ pa
     \item $r = +1{,}0$ lorsqu'un tuyau est franchi ;
     \item $r = -1{,}0$ en cas de collision.
 \end{itemize}
+Contrairement à la \textit{fitness} du GA, aucune pénalité de distance au centre du trou n'est ajoutée : l'agent reste ainsi libre de découvrir sa propre trajectoire optimale (parfois plus basse ou plus haute que le centre pour préparer le tuyau suivant) uniquement à partir des règles réelles du jeu.
 
-Pour corriger la prédiction $Q(\mathbf{s}, a)$ après avoir observé la récompense $r$ et l'état suivant $\mathbf{s}'$, on calcule une valeur cible via l'équation de Bellman. Afin d'éviter la surestimation classique des valeurs $Q$, nous utilisons la variante \textbf{Double DQN} : le réseau principal choisit la meilleure action suivante, tandis qu'une copie figée (le \textit{Target Network} $Q_{\text{target}}$) évalue sa valeur :
+Pour corriger la prédiction $Q(\mathbf{s}, a)$ après avoir observé la récompense $r$ et l'état suivant $\mathbf{s}'$, on calcule une valeur cible via l'équation de Bellman. Afin d'éviter la surestimation classique des valeurs $Q$, nous utilisons la variante \textbf{Double DQN} : le réseau principal choisit la meilleure action suivante ($\arg\max$), tandis qu'une copie figée (le \textit{Target Network} $Q_{\text{target}}$) évalue sa valeur :
 \begin{equation}
     y_{\text{cible}} = r + \gamma (1 - d)\, Q_{\text{target}}\!\left(\mathbf{s}',\; \arg\max_{a'} Q(\mathbf{s}', a')\right),
 \end{equation}
-avec $\gamma = 0{,}99$ (facteur d'actualisation qui donne légèrement plus de poids aux récompenses proches qu'aux récompenses lointaines). En cas de collision ($d = 1$), le terme futur disparaît et $y_{\text{cible}} = -1{,}0$.
+avec $\gamma = 0{,}99$. En cas de collision ($d = 1$), le terme futur disparaît et $y_{\text{cible}} = -1{,}0$.
 
-L'écart entre $Q(\mathbf{s}, a)$ et $y_{\text{cible}}$ est minimisé à l'aide de la perte de Huber (\texttt{SmoothL1Loss}), moins sensible aux valeurs extrêmes qu'une erreur quadratique classique, avec l'optimiseur Adam ($\text{lr} = 5 \times 10^{-4}$) et un écrêtage du gradient à $5{,}0$.
+\paragraph{Descente de gradient, perte de Huber et optimiseur Adam.}
+Pour rapprocher $Q(\mathbf{s}, a)$ de $y_{\text{cible}}$, on mesure l'erreur $e = Q(\mathbf{s}, a) - y_{\text{cible}}$ puis on ajuste chaque poids $w_i$ dans la direction qui fait décroître cette erreur :
+\begin{equation}
+    w_i \leftarrow w_i - \text{lr} \cdot \frac{\partial \mathcal{L}}{\partial w_i}.
+\end{equation}
+Le vecteur des dérivées partielles $\partial \mathcal{L} / \partial w_i$ (le \textbf{gradient}) indique la pente de l'erreur pour chacun des 4\,866 paramètres et est calculé automatiquement par rétropropagation. Pour stabiliser les mises à jour :
+\begin{itemize}
+    \item la \textbf{perte de Huber} (\texttt{SmoothL1Loss}) se comporte comme un carré ($e^2$) pour les petites erreurs et devient linéaire ($|e|$) pour les grosses erreurs, évitant qu'une transition aberrante ne dérègle le réseau ;
+    \item l'\textbf{optimiseur Adam} ($\text{lr} = 5 \times 10^{-4}$) adapte automatiquement le pas de mise à jour de chaque poids à partir de l'historique de ses pentes ;
+    \item un \textbf{écrêtage du gradient} à $5{,}0$ borne la norme maximale d'une mise à jour pour éviter toute divergence brutale.
+\end{itemize}
 
 \subsection{Stabilité : \textit{Replay Buffer} et \textit{Target Network}}
 
 Deux mécanismes sont indispensables pour empêcher le réseau de diverger ou d'oublier ce qu'il vient d'apprendre :
 \begin{enumerate}
-    \item \textbf{\textit{Replay Buffer} (50\,000 transitions) :} dans \textit{Flappy Bird}, des frames consécutives sont fortement corrélées. Stocker les 50\,000 dernières transitions dans une mémoire circulaire et tirer aléatoirement des mini-lots de 64 souvenirs toutes les 2 frames casse cette corrélation et permet de réutiliser chaque expérience plusieurs fois.
-    \item \textbf{\textit{Target Network} (synchronisé toutes les 500 étapes) :} si le réseau principal calculait lui-même $y_{\text{cible}}$, la cible bougerait à chaque mise à jour des poids. Figer $Q_{\text{target}}$ pendant 500 étapes stabilise la convergence.
+    \item \textbf{\textit{Replay Buffer} (50\,000 transitions, mini-lots de 64) :} dans une même partie, des frames consécutives se ressemblent fortement (corrélation temporelle). Tirer aléatoirement 64 souvenirs issus de parties différentes toutes les 2 frames casse cette corrélation et offre un bon compromis entre une estimation de gradient peu bruitée et un temps de calcul rapide.
+    \item \textbf{\textit{Target Network} (synchronisé toutes les 500 étapes) :} figer $Q_{\text{target}}$ pendant 500 étapes évite que la cible $y_{\text{cible}}$ ne se déplace en même temps que le réseau principal tente de la rattraper.
 \end{enumerate}
 
 \begin{figure}[H]
     \centering
     \begin{tikzpicture}[
-        box/.style={draw=ink!75, fill=white, rounded corners=3pt, align=center, font=\footnotesize, inner sep=6pt, minimum height=0.95cm},
+        scale=0.80, transform shape,
+        box/.style={draw=ink!75, fill=white, rounded corners=3pt, align=center, font=\footnotesize, inner sep=6pt, minimum height=1.1cm},
         >=Stealth
     ]
-        \node[box, text width=2.7cm] (env) {\textbf{Environnement}\\état $\mathbf{s}$, action $a$\\$\rightarrow r, \mathbf{s}', d$};
-        \node[box, text width=2.9cm, right=1.0cm of env] (buf) {\textbf{Replay Buffer}\\50\,000 transitions\\mini-lot de 64};
-        \node[box, draw=accent, fill=accentSoft!40, text width=2.7cm, above right=0.35cm and 1.1cm of buf] (qnet) {\textbf{Réseau Q}\\$8{\to}64{\to}64{\to}2$\\prédit $Q(\mathbf{s}, a)$};
-        \node[box, text width=2.7cm, below right=0.35cm and 1.1cm of buf] (tnet) {\textbf{Target Network}\\copie figée\\(sync / 500 pas)};
-        \node[box, text width=2.7cm, right=4.6cm of buf] (loss) {\textbf{Perte Huber}\\$|Q - y_{\text{cible}}|$\\descente gradient};
+        \node[box, text width=2.6cm] (env) at (0,0) {\textbf{1. Environnement}\\état $\mathbf{s}$, action $a$\\$\rightarrow r, \mathbf{s}', d$};
+        \node[box, text width=2.8cm] (buf) at (4.0,0) {\textbf{2. Replay Buffer}\\50\,000 souvenirs\\mini-lot de 64};
+        \node[box, draw=accent, fill=accentSoft!40, text width=2.7cm] (qnet) at (8.3,1.4) {\textbf{3a. Réseau Q}\\$8{\to}64{\to}64{\to}2$\\prédit $Q(\mathbf{s}, a)$};
+        \node[box, text width=2.7cm] (tnet) at (8.3,-1.4) {\textbf{3b. Target Network}\\copie figée\\(sync / 500 pas)};
+        \node[box, text width=2.7cm] (loss) at (12.5,0) {\textbf{4. Perte Huber}\\Adam + clip $5{,}0$\\descente gradient};
 
-        \draw[->, ink!80] (env.east) -- (buf.west);
-        \draw[->, ink!80] (buf.east) -- ++(0.45,0) |- (qnet.west);
-        \draw[->, ink!80] (buf.east) -- ++(0.45,0) |- (tnet.west);
-        \draw[->, ink!80] (qnet.east) -| (loss.north);
-        \draw[->, ink!80] (tnet.east) -| (loss.south);
-        \draw[->, dashed, accent] (loss.north) ++(0,0.65) -| (qnet.north) node[pos=0.25, above, font=\scriptsize] {mise à jour des poids};
-        \draw[->, dashed, muted] (qnet.south) -- (tnet.north) node[midway, right, font=\scriptsize] {copie};
+        \draw[->, ink!80, thick] (env.east) -- (buf.west);
+        \draw[->, ink!80, thick] (buf.east) -- (6.1,0) |- (qnet.west);
+        \draw[->, ink!80, thick] (buf.east) -- (6.1,0) |- (tnet.west);
+        \draw[->, ink!80, thick] (qnet.east) -| (loss.north);
+        \draw[->, ink!80, thick] (tnet.east) -| (loss.south);
+        \draw[->, dashed, accent, thick] (loss.north) -- (12.5,2.75) -- (8.3,2.75) -- (qnet.north);
+        \node[accent, font=\scriptsize, fill=white, inner sep=2pt] at (10.4,2.75) {mise à jour des poids};
+        \draw[->, dashed, muted, thick] (qnet.south) -- (tnet.north) node[midway, right, font=\scriptsize, fill=white, inner sep=1pt] {copie / 500 pas};
     \end{tikzpicture}
     \caption{Boucle d'apprentissage Double DQN avec mémoire de répétition et réseau cible.}
     \label{fig:dqn_cycle}
@@ -561,6 +596,12 @@ Au début de l'entraînement, les poids du réseau Q sont aléatoires. À chaque
 
 Un ajustement spécifique à \textit{Flappy Bird} est nécessaire lors de l'exploration aléatoire : un tirage uniforme 50\,\% / 50\,\% à 60\,Hz ferait sauter l'oiseau 30 fois par seconde, le maintenant collé au plafond. Lorsqu'une action aléatoire est tirée, la probabilité de sauter est donc fixée à $p_{\text{jump}} = 0{,}12$ ($\approx 7$ sauts/s), ce qui permet à l'agent d'explorer toute la hauteur de l'écran et de découvrir les ouvertures entre les tuyaux.
 
+\subsection{Résultats de l'entraînement Double DQN}
+
+L'agent Double DQN est entraîné sur 1\,750 parties avec une évaluation déterministe ($\epsilon = 0$) toutes les 50 parties sur 5 parcours de validation (distincts des 10 parcours de test). Pendant les 800 premières parties, le score reste proche de 0 le temps que le \textit{Replay Buffer} se remplisse et que $\epsilon$ diminue. Entre 950 et 1\,450 parties, l'agent progresse rapidement jusqu'à un pic de \textbf{20{,}4 tuyaux de moyenne} (30 tuyaux max) en validation.
+
+Le meilleur checkpoint de validation est ensuite évalué sur les 10 parcours de test inédits (\texttt{101} à \texttt{1010}) : il obtient \textbf{18{,}9 $\pm$ 4{,}1} tuyaux (scores individuels : \texttt{[15, 24, 17, 13, 26, 18, 22, 21, 14, 19]}), sans aucun échec précoce (minimum 13, maximum 26).
+
 % ============================================================================
 % 5. COMPARAISON GA VS DQN & PISTES D'APPROFONDISSEMENT
 % ============================================================================
@@ -583,7 +624,7 @@ Pour comparer objectivement les deux méthodes, le nombre total de parties joué
         Critère & Algorithme génétique (V3) & Double DQN (Notebook 02) \\
         \midrule
         Architecture & $8 \rightarrow 16 \rightarrow 1$ ($\tanh$) & $8 \rightarrow 64 \rightarrow 64 \rightarrow 2$ ($\text{ReLU}$) \\
-        Nombre de paramètres & 161 & 4\,802 \\
+        Nombre de paramètres & 161 & 4\,866 \\
         Mécanisme & Sélection, croisement, mutation & Gradient (Adam, Huber, Double DQN) \\
         Budget d'entraînement & 1\,750 parties (35 gén. $\times$ 50) & 1\,750 parties (épisodes) \\
         Score moyen (10 tests) & 16{,}2 $\pm$ 6{,}4 & \textbf{18{,}9 $\pm$ 4{,}1} \\
