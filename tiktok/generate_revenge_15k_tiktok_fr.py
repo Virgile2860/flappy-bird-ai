@@ -371,35 +371,39 @@ def build_audio(timeline, sfx_events, total_sec):
         if i1 > i0:
             vo_track[i0:i1] += samples[: i1 - i0]
 
-    for ev_t, kind in sfx_events:
+    # Load real recorded Openverse CC0 SFX from virgile-lab-shorts cache
+    sfx_dir = Path("/Users/virgile/.gemini/config/skills/virgile-lab-shorts/sfx_cache")
+    sfx_lib = {}
+    for k in ("whoosh", "pop", "impact", "coin", "fail", "jump"):
+        p = sfx_dir / f"{k}.wav"
+        if p.exists():
+            sfx_lib[k] = read_wav_float(p)
+
+    def place_sfx(ev_t, key, gain):
+        if key not in sfx_lib:
+            return
+        clip = sfx_lib[key]
         i0 = int(ev_t * SR)
         if i0 < 0 or i0 >= n:
-            continue
+            return
+        i1 = min(n, i0 + len(clip))
+        sfx_track[i0:i1] += gain * clip[: i1 - i0]
+
+    # Real SFX: whoosh on every scene cut, pop on outro reveal
+    for seg in timeline[1:]:
+        place_sfx(max(0.0, seg["start"] - 0.12), "whoosh", 0.24)
+        if seg["id"] in ("02_train", "06_outro"):
+            place_sfx(seg["start"] + 0.15, "pop", 0.28)
+
+    for ev_t, kind in sfx_events:
         if kind == "jump":
-            dur = min(n - i0, int(0.06 * SR))
-            lt = np.arange(dur, dtype=np.float64) / SR
-            f = 280.0 + 460.0 * (lt / 0.06)
-            sfx_track[i0:i0 + dur] += 0.11 * np.sin(2 * math.pi * np.cumsum(f) / SR) * np.exp(-lt * 34.0)
+            place_sfx(ev_t, "jump", 0.11)
         elif kind == "score":
-            dur = min(n - i0, int(0.16 * SR))
-            lt = np.arange(dur, dtype=np.float64) / SR
-            f = np.where(lt < 0.055, 987.77, 1318.51)
-            sig = (np.sin(2 * math.pi * f * lt) + 0.25 * np.sin(4 * math.pi * f * lt)) * np.exp(-lt * 15.0)
-            sfx_track[i0:i0 + dur] += 0.19 * sig
+            place_sfx(ev_t, "coin", 0.22)
         elif kind == "crash":
-            dur = min(n - i0, int(0.22 * SR))
-            lt = np.arange(dur, dtype=np.float64) / SR
-            rng_c = np.random.default_rng(i0)
-            noise = rng_c.uniform(-1, 1, dur) * np.exp(-lt * 20.0)
-            thud = np.sin(2 * math.pi * (120.0 * np.exp(-lt * 14.0)) * lt) * np.exp(-lt * 15.0)
-            sfx_track[i0:i0 + dur] += 0.34 * (0.65 * thud + 0.35 * noise)
+            place_sfx(ev_t, "impact", 0.44)
         elif kind == "fail_buzz":
-            dur = min(n - i0, int(0.32 * SR))
-            lt = np.arange(dur, dtype=np.float64) / SR
-            f = 155.0 - 45.0 * (lt / 0.32)
-            phase = 2 * math.pi * np.cumsum(f) / SR
-            buzz = (np.sin(phase) + 0.5 * np.sin(2 * phase) + 0.3 * np.sin(3 * phase)) * np.exp(-lt * 4.5)
-            sfx_track[i0:i0 + dur] += 0.24 * buzz
+            place_sfx(ev_t, "fail", 0.34)
 
     mix = music * 0.27 + sfx_track * 0.85 + vo_track * 1.15
     fade_n = int(0.6 * SR)
@@ -708,7 +712,7 @@ def main():
         "/opt/homebrew/bin/ffmpeg", "-y",
         "-i", str(OUT_DIR / "_revenge_video_only.mp4"),
         "-i", str(OUT_WAV),
-        "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+        "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.5:LRA=9", "-c:a", "aac", "-b:a", "192k",
         "-shortest", str(OUT_MP4),
     ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     (OUT_DIR / "_revenge_video_only.mp4").unlink(missing_ok=True)
