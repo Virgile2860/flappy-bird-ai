@@ -351,7 +351,7 @@
       <div class="field">
         <label>Circuits d'entraînement</label>
         <select id="st-env" onchange="onStudioEnvChange()">
-          <option value="random" selected>Circuits aléatoires (Généraliste — 9 LiDAR + Vitesse)</option>
+          <option value="random" selected>Circuits aléatoires (Généraliste — Vision pure 9 LiDAR × 2 frames)</option>
           <option value="video">Circuit fixe de la vidéo (Spécialiste)</option>
         </select>
       </div>
@@ -360,7 +360,7 @@
         <button id="algo-dqn" class="btn" onclick="setStudioAlgo('dqn')">Deep RL (Double DQN)</button>
       </div>
       <div class="hint" id="algo-desc">
-        GA : réseau <strong>10 → 24 → 2 (tanh)</strong> · 314 paramètres · sorties continues (volant + gaz).
+        GA : réseau <strong>18 → 24 → 2 (tanh)</strong> · 506 paramètres · vision pure (9 LiDAR × 2 frames, 0 vitesse cachée).
       </div>
 
       <div class="sub-head">2. Point de départ (Warm Start) &amp; Export</div>
@@ -916,14 +916,14 @@
     }
 
     function createGABrain() {
-      const W1 = Array.from({ length: 10 }, () => Array.from({ length: 24 }, () => randn() * 0.5));
+      const W1 = Array.from({ length: 18 }, () => Array.from({ length: 24 }, () => randn() * 0.42));
       const b1 = new Array(24).fill(0);
       const W2 = Array.from({ length: 24 }, () => Array.from({ length: 2 }, () => randn() * 0.5));
       const b2 = new Array(2).fill(0);
-      return { method: "ga_f1_generalist", inputs: 10, W1, b1, W2, b2 };
+      return { method: "ga_f1_generalist_vision", inputs: 18, W1, b1, W2, b2 };
     }
     function cloneGABrain(b) {
-      return { method: b.method, inputs: 10, W1: b.W1.map(r => r.slice()), b1: b.b1.slice(), W2: b.W2.map(r => r.slice()), b2: b.b2.slice() };
+      return { method: b.method, inputs: 18, W1: b.W1.map(r => r.slice()), b1: b.b1.slice(), W2: b.W2.map(r => r.slice()), b2: b.b2.slice() };
     }
     function mutateGABrain(b, rate, std) {
       const mut = (arr) => { for (let i = 0; i < arr.length; i++) if (Math.random() < rate) arr[i] += randn() * std; };
@@ -932,21 +932,21 @@
     }
     function crossoverGABrain(a, b) {
       const c = cloneGABrain(a);
-      for (let i = 0; i < 10; i++) for (let j = 0; j < 24; j++) if (Math.random() < 0.5) c.W1[i][j] = b.W1[i][j];
+      for (let i = 0; i < 18; i++) for (let j = 0; j < 24; j++) if (Math.random() < 0.5) c.W1[i][j] = b.W1[i][j];
       for (let j = 0; j < 24; j++) if (Math.random() < 0.5) c.b1[j] = b.b1[j];
       for (let j = 0; j < 24; j++) for (let k = 0; k < 2; k++) if (Math.random() < 0.5) c.W2[j][k] = b.W2[j][k];
       for (let k = 0; k < 2; k++) if (Math.random() < 0.5) c.b2[k] = b.b2[k];
       return c;
     }
 
-    // Minimalist Fast JS Double DQN (10 -> 64 -> 64 -> 9) with Adam + Polyak Target
+    // Minimalist Fast JS Double DQN (18 -> 64 -> 64 -> 9) with Adam + Polyak Target
     function createDQNNet() {
       const mkL = (ni, no) => ({
         ni, no,
         W: Float32Array.from({ length: ni * no }, () => randn() * Math.sqrt(2.0 / ni)),
         b: new Float32Array(no),
       });
-      return { l1: mkL(10, 64), l2: mkL(64, 64), l3: mkL(64, 9) };
+      return { l1: mkL(18, 64), l2: mkL(64, 64), l3: mkL(64, 9) };
     }
     function cloneDQNNet(n) {
       const cp = (l) => ({ ni: l.ni, no: l.no, W: new Float32Array(l.W), b: new Float32Array(l.b) });
@@ -960,7 +960,7 @@
       const h1 = new Float32Array(64), h2 = new Float32Array(64), q = new Float32Array(9);
       for (let j = 0; j < 64; j++) {
         let s = net.l1.b[j];
-        for (let i = 0; i < 10; i++) s += obs[i] * net.l1.W[i * 64 + j];
+        for (let i = 0; i < 18; i++) s += obs[i] * net.l1.W[i * 64 + j];
         h1[j] = s > 0 ? s : 0;
       }
       for (let j = 0; j < 64; j++) {
@@ -987,7 +987,7 @@
       const gamma = parseFloat(document.getElementById("r-gamma").value);
       const tau = parseFloat(document.getElementById("r-tau").value);
 
-      const gW1 = new Float32Array(10 * 64), gb1 = new Float32Array(64);
+      const gW1 = new Float32Array(18 * 64), gb1 = new Float32Array(64);
       const gW2 = new Float32Array(64 * 64), gb2 = new Float32Array(64);
       const gW3 = new Float32Array(64 * 9), gb3 = new Float32Array(9);
 
@@ -1021,7 +1021,7 @@
         for (let j = 0; j < 64; j++) {
           if (dh1[j] === 0) continue;
           gb1[j] += dh1[j];
-          for (let i = 0; i < 10; i++) gW1[i * 64 + j] += dh1[j] * tr.s[i];
+          for (let i = 0; i < 18; i++) gW1[i * 64 + j] += dh1[j] * tr.s[i];
         }
       }
       dqnAdam.t++;
@@ -1054,13 +1054,18 @@
     function makeStudioCar(tr) {
       const p0 = tr.centerline[0], t0 = tr.tangents[0];
       const ang = Math.atan2(t0[1], t0[0]);
-      return { x: p0[0], y: p0[1], ang, spd: 3.2, vx: Math.cos(ang) * 3.2, vy: Math.sin(ang) * 3.2, alive: true, finished: false, finF: 9999, cp: 0, stall: 0, steps: 0, rays: null, trail: [] };
+      return { x: p0[0], y: p0[1], ang, spd: 3.2, vx: Math.cos(ang) * 3.2, vy: Math.sin(ang) * 3.2, alive: true, finished: false, finF: 9999, cp: 0, stall: 0, steps: 0, rays: null, prevRays: null, trail: [] };
     }
-    function getStudioObs(car, tr) {
-      car.rays = castRays(tr.occ, car.x, car.y, car.ang, STUDIO_RAY_ANGLES, MAX_RAY_STUDIO);
-      const obs = new Float32Array(10);
-      for (let i = 0; i < 9; i++) obs[i] = car.rays[i];
-      obs[9] = car.spd / MAX_SPD;
+    function getStudioObs(car, tr, advancePrev = true) {
+      const curRays = castRays(tr.occ, car.x, car.y, car.ang, STUDIO_RAY_ANGLES, MAX_RAY_STUDIO);
+      const prev = car.prevRays || curRays;
+      const obs = new Float32Array(18);
+      for (let i = 0; i < 9; i++) {
+        obs[i] = curRays[i];
+        obs[9 + i] = prev[i];
+      }
+      if (advancePrev) car.prevRays = car.rays ? new Float32Array(car.rays) : new Float32Array(curRays);
+      car.rays = curRays;
       return obs;
     }
     function stepStudioCar(car, tr, steer, thr) {
@@ -1150,8 +1155,8 @@
       document.getElementById("hp-ga").style.display = algo === "ga" ? "block" : "none";
       document.getElementById("hp-dqn").style.display = algo === "dqn" ? "block" : "none";
       document.getElementById("algo-desc").innerHTML = algo === "ga"
-        ? "GA : réseau <strong>10 → 24 → 2 (tanh)</strong> · 314 paramètres · sorties continues (volant + gaz)."
-        : "Double DQN : réseau <strong>10 → 64 → 64 → 9 (ReLU)</strong> · 5 449 paramètres · 9 actions discrètes.";
+        ? "GA : réseau <strong>18 → 24 → 2 (tanh)</strong> · 506 paramètres · vision pure (9 LiDAR × 2 frames, 0 vitesse cachée)."
+        : "Double DQN : réseau <strong>18 → 64 → 64 → 9 (ReLU)</strong> · 5 961 paramètres · vision pure (9 LiDAR × 2 frames).";
       document.getElementById("st-k1-lbl").textContent = algo === "ga" ? "Génération" : "Épisode DQN";
       resetStudio();
     }
@@ -1270,7 +1275,7 @@
             const a = (Math.random() < dqnEps) ? ((Math.random() * 9) | 0) : argmax(dqnForward(dqnNet, obs).q);
             const [st, th] = DQN_ACTIONS[a];
             const res = stepStudioCar(dqnCar, studioTrack, st, th);
-            const nobs = getStudioObs(dqnCar, studioTrack);
+            const nobs = getStudioObs(dqnCar, studioTrack, false);
             dqnBuf.push({ s: obs, a, r: res.reward, ns: nobs, done: res.done });
             if (dqnBuf.length > 25000) dqnBuf.shift();
             if (dqnCar.steps % 2 === 0) dqnTrainStep();
@@ -1392,7 +1397,7 @@
         fname = `f1_studio_ga_gen${gaGen}_best${Math.round(stBestOverallPct)}.json`;
       } else {
         obj = {
-          method: "dqn_f1_generalist", inputs: 10, actions: DQN_ACTIONS,
+          method: "dqn_f1_generalist_vision", inputs: 18, actions: DQN_ACTIONS,
           l1: { W: Array.from(dqnNet.l1.W), b: Array.from(dqnNet.l1.b) },
           l2: { W: Array.from(dqnNet.l2.W), b: Array.from(dqnNet.l2.b) },
           l3: { W: Array.from(dqnNet.l3.W), b: Array.from(dqnNet.l3.b) },
@@ -1415,22 +1420,22 @@
       reader.onload = () => {
         try {
           const data = JSON.parse(reader.result);
-          if (data.W1 && data.W2 && data.W1.length === 10) {
+          if (data.W1 && data.W2 && data.W1.length === 18) {
             setStudioAlgo("ga");
             gaBestBrain = cloneGABrain(data);
             gaPop[0] = cloneGABrain(data);
             for (let i = 1; i < gaPop.length; i++) gaPop[i] = mutateGABrain(cloneGABrain(data), 0.15, 0.14);
             gaCars = gaPop.map(() => makeStudioCar(studioTrack));
-            document.getElementById("st-io-msg").textContent = `Importé (GA 10→24→2) : ${file.name}`;
-          } else if (data.l1 && data.l2 && data.l3) {
+            document.getElementById("st-io-msg").textContent = `Importé (GA 18→24→2) : ${file.name}`;
+          } else if (data.l1 && data.l2 && data.l3 && data.l1.W.length === 18 * 64) {
             setStudioAlgo("dqn");
             dqnNet.l1.W.set(data.l1.W); dqnNet.l1.b.set(data.l1.b);
             dqnNet.l2.W.set(data.l2.W); dqnNet.l2.b.set(data.l2.b);
             dqnNet.l3.W.set(data.l3.W); dqnNet.l3.b.set(data.l3.b);
             dqnTarget = cloneDQNNet(dqnNet);
-            document.getElementById("st-io-msg").textContent = `Importé (Double DQN) : ${file.name}`;
+            document.getElementById("st-io-msg").textContent = `Importé (Double DQN 18→64→64→9) : ${file.name}`;
           } else {
-            document.getElementById("st-io-msg").textContent = "Format JSON non reconnu (attendu : 10 entrées GA ou DQN).";
+            document.getElementById("st-io-msg").textContent = "Format JSON non reconnu (attendu : 18 entrées vision pure GA ou DQN).";
           }
         } catch (err) {
           document.getElementById("st-io-msg").textContent = "Erreur JSON : " + err.message;
