@@ -1,6 +1,6 @@
 #!/bin/zsh
 set -e
-PROJ_DIR="$HOME/Desktop/Autres/Projet_IA_Flappy_Bird"
+PROJ_DIR="$HOME/Desktop/Autres/Projets_IA/Flappy_Bird"
 SITE_DIR="/Users/virgile/.gemini/antigravity/scratch/virgilebausset-portfolio"
 DRIVE_GA_NB_ID="1f4BrsYaz8rLNGqrBhmH3rSN3EX68gEbI"
 

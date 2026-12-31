@@ -457,7 +457,10 @@
       restartRace();
     }
 
+    let crashResetTimer = null;
+
     function restartRace() {
+      if (crashResetTimer) { clearTimeout(crashResetTimer); crashResetTimer = null; }
       if (!track) return;
       raceFrame = 0;
       particles = [];
@@ -501,6 +504,12 @@
           particles.push({ x: car.x, y: car.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 18, max: 18, col: i % 2 ? "255,190,60" : "239,68,68", r: 3.8 });
         }
         updateVerdict();
+        if (!car.isAI && !crashResetTimer) {
+          crashResetTimer = setTimeout(() => {
+            crashResetTimer = null;
+            restartRace();
+          }, 750);
+        }
         return;
       }
 
@@ -530,7 +539,7 @@
       const box = document.getElementById("verdict-box");
       if (mode === "versus" && human && ai) {
         if (!human.alive) {
-          box.innerHTML = `<strong style="color:var(--red);">Crash dans le mur !</strong> L'IA continue sans trembler… Appuie sur <strong>R</strong> pour retenter.`;
+          box.innerHTML = `<strong style="color:var(--red);">Crash dans le mur !</strong> Réinitialisation automatique…`;
         } else if (human.finished && ai.finished) {
           const diff = human.finishTime - ai.finishTime;
           if (diff < 0) {
@@ -542,7 +551,7 @@
           box.innerHTML = `<strong style="color:var(--green);">Ligne franchie en ${human.finishTime.toFixed(2)} s !</strong> Tu as devancé l'IA !`;
         }
       } else if (mode === "solo" && human) {
-        if (!human.alive) box.innerHTML = `<strong style="color:var(--red);">Crash !</strong> Appuie sur <strong>R</strong> pour relancer.`;
+        if (!human.alive) box.innerHTML = `<strong style="color:var(--red);">Crash !</strong> Réinitialisation automatique…`;
         else if (human.finished) box.innerHTML = `<strong style="color:var(--green);">Tour terminé en ${human.finishTime.toFixed(2)} s !</strong> (Record IA : 10.63 s)`;
       } else if (mode === "ai" && ai && ai.finished) {
         box.innerHTML = `<strong style="color:var(--gold);">Champion IA : ${ai.finishTime.toFixed(2)} s !</strong> Passe en mode « Toi vs IA » pour essayer de le battre.`;
