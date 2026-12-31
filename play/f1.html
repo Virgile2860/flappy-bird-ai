@@ -47,30 +47,56 @@
     }
     .lab-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     .lab-brand { font-size: 1.02rem; font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: -0.02em; }
-    .seg-group {
-      display: inline-flex;
-      background: #f1f5f9;
-      border: 1px solid var(--border);
+    .game-select {
+      padding: 6px 28px 6px 12px;
       border-radius: 10px;
-      padding: 3px;
-      gap: 3px;
-    }
-    .seg-btn {
-      border: none;
-      background: transparent;
-      color: var(--muted);
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--ink);
       font-family: inherit;
-      font-size: 0.82rem;
+      font-size: 0.84rem;
       font-weight: 600;
-      padding: 6px 13px;
-      border-radius: 7px;
       cursor: pointer;
-      text-decoration: none;
-      transition: all 0.14s ease;
     }
-    .seg-btn:hover { color: var(--ink); }
-    .seg-btn.active { background: #ffffff; color: var(--ink); box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08); }
-    .seg-btn.active-studio { background: #0f172a; color: #ffffff; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.18); }
+    .game-select:hover { border-color: #cbd5e1; background: #ffffff; }
+    .mode-slider-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      user-select: none;
+    }
+    .mode-lbl {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: color 0.16s ease;
+    }
+    .mode-lbl.active { color: var(--ink); }
+    .mode-switch {
+      position: relative;
+      width: 48px;
+      height: 26px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      cursor: pointer;
+      border: none;
+      padding: 0;
+      transition: background 0.18s ease;
+    }
+    .mode-switch .knob {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+      transition: transform 0.18s ease;
+    }
+    .mode-switch.is-studio { background: #0f172a; }
+    .mode-switch.is-studio .knob { transform: translateX(22px); }
     .lab-right { display: flex; align-items: center; gap: 12px; font-size: 0.82rem; }
     .lab-right a { color: var(--muted); text-decoration: none; font-weight: 500; }
     .lab-right a:hover { color: var(--accent); }
@@ -242,14 +268,17 @@
   <header class="lab-topbar">
     <div class="lab-left">
       <a class="lab-brand" href="../">Virgile • AI Lab</a>
-      <nav class="seg-group" aria-label="Jeu">
-        <a class="seg-btn" href="index.html">Flappy Bird</a>
-        <a class="seg-btn active" href="f1.html">F1 Racing</a>
-      </nav>
+      <select class="game-select" aria-label="Choisir le jeu" onchange="switchGame(this.value)">
+        <option value="index.html">Flappy Bird</option>
+        <option value="f1.html" selected>F1 Racing</option>
+      </select>
     </div>
-    <div class="seg-group" role="tablist" aria-label="Mode F1">
-      <button id="tab-play" class="seg-btn active" onclick="setF1View('play')">Mode Jeu</button>
-      <button id="tab-studio" class="seg-btn" onclick="setF1View('studio')">Mode Studio IA</button>
+    <div class="mode-slider-wrap">
+      <span id="lbl-play" class="mode-lbl active" onclick="setF1View('play')">Mode Jeu</span>
+      <button id="mode-switch" class="mode-switch" role="switch" aria-checked="false" aria-label="Basculer entre Mode Jeu et Mode Studio IA" onclick="toggleF1View()">
+        <span class="knob"></span>
+      </button>
+      <span id="lbl-studio" class="mode-lbl" onclick="setF1View('studio')">Mode Studio IA</span>
     </div>
     <div class="lab-right">
       <a href="../">← Portfolio</a>
@@ -462,13 +491,22 @@
     // 0. VIEW SWITCHER (Mode Jeu <-> Mode Studio IA)
     // =========================================================================
     let activeView = "play";
+    function switchGame(target) {
+      location.href = target + (activeView === "studio" ? "?mode=studio" : "");
+    }
+    function toggleF1View() {
+      setF1View(activeView === "studio" ? "play" : "studio");
+    }
     function setF1View(view) {
       activeView = view;
       const isStudio = (view === "studio");
       document.getElementById("f1-play-view").style.display = isStudio ? "none" : "grid";
       document.getElementById("f1-studio-view").style.display = isStudio ? "grid" : "none";
-      document.getElementById("tab-play").className = "seg-btn" + (isStudio ? "" : " active");
-      document.getElementById("tab-studio").className = "seg-btn" + (isStudio ? " active-studio" : "");
+      const sw = document.getElementById("mode-switch");
+      sw.classList.toggle("is-studio", isStudio);
+      sw.setAttribute("aria-checked", isStudio ? "true" : "false");
+      document.getElementById("lbl-play").classList.toggle("active", !isStudio);
+      document.getElementById("lbl-studio").classList.toggle("active", isStudio);
       if (isStudio && !studioTrack) initStudio();
       const url = new URL(location.href);
       if (isStudio) url.searchParams.set("mode", "studio"); else url.searchParams.delete("mode");
